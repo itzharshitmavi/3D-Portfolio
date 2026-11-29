@@ -50,7 +50,7 @@ const KIT = {
 
 export const KEYBOARD_MODEL_URL = "/assets/keyboard/keycaps.glb";
 
-export function createKeyboardScene(skills: readonly KeyboardSkill[], columns = 6): KeyboardScene {
+export function createKeyboardScene(skills: readonly KeyboardSkill[], columns = 6, compact = false): KeyboardScene {
   if (!skills.length || skills.length > 96) throw new RangeError("Choose between 1 and 96 keyboard skills");
   if (!Number.isInteger(columns) || columns < 1 || columns > 12) throw new RangeError("Keyboard columns must be between 1 and 12");
   if (new Set(skills.map((s) => s.name)).size !== skills.length) throw new Error("Keyboard skill names must be unique");
@@ -66,6 +66,11 @@ export function createKeyboardScene(skills: readonly KeyboardSkill[], columns = 
   };
   doc.camera = { position: [-9, 9.6, 9], target: [0, 0.6, 0], fov: 36, parallax: 0 };
   doc.editor.grid = false;
+  if (compact) {
+    // A dedicated, in-flow preview has its own camera, independent of scroll.
+    doc.camera = { position: [0, 9, 6.2], target: [0, 0, 0], fov: 36, parallax: 0 };
+    doc.environment = { ...doc.environment, shadows: false, softShadows: false, ao: false, bloom: false };
+  }
   const assetId = newId("as");
   doc.assets[assetId] = { id: assetId, kind: "glb", name: "keycaps.glb", hash: "0101f5f6f7ac426e0cca9bdbc1c96a752b06b03d9d24d3553209a44b028f3b8e", size: 204284 };
 
@@ -91,7 +96,7 @@ export function createKeyboardScene(skills: readonly KeyboardSkill[], columns = 
     transform: transform([...position]), light: { kind: "directional", color: "#ffffff", intensity, castShadow } });
 
   const boardId = group("Keyboard placement");
-  doc.nodes[boardId].visible = false;
+  doc.nodes[boardId].visible = compact;
   const revealId = group("Keyboard reveal", boardId);
   const spinId = group("Keyboard rotation", revealId);
   const innerX = KIT.cutX + (cols - 6) * KIT.pitch / 2;
@@ -106,7 +111,7 @@ export function createKeyboardScene(skills: readonly KeyboardSkill[], columns = 
   doc.nodes[counterId].visible = false;
   const outerX = innerX + KIT.halfW - KIT.cutX;
   const outerZ = innerZ + KIT.halfD - KIT.cutZ;
-  const counter = addCounterModel(doc, counterId, [-outerX - 0.003, 0.36, -0.3]);
+  const counter = compact ? { slots: [] } : addCounterModel(doc, counterId, [-outerX - 0.003, 0.36, -0.3]);
   const well = createKeyWell(outerX, outerZ, (cols - 1) * KIT.pitch + 1, (rows - 1) * KIT.pitch + 1);
   const plateMaterial = material("Recessed switch plate", { color: "#101213", roughness: 0.82 });
   for (const [name, geometry, materialId, x] of [
@@ -128,6 +133,8 @@ export function createKeyboardScene(skills: readonly KeyboardSkill[], columns = 
   const label = (title: string, description: string) => {
     const id = group(`Label ${title}`, labelsId);
     doc.nodes[id].visible = false;
+    // The preview uses the HTML skill detail panel instead of loading 68 hidden text meshes and textures.
+    if (compact) return id;
     const bounds = headingBounds(title);
     const size = Math.min(0.64, 4.8 / Math.max(bounds.width, 1));
     add({ id: newId("nd"), name: `Heading ${title}`, type: "mesh", materialId: textMaterial,
@@ -183,6 +190,12 @@ export function createKeyboardScene(skills: readonly KeyboardSkill[], columns = 
   const catId = group("Bongo cat", layout, [-0.277, 2.356, outerZ - 0.631]);
   doc.nodes[catId].transform.rotation = [-141.199253, -1.535221, -167.469916].map((angle) => angle * Math.PI / 180) as Vec3;
   doc.nodes[catId].visible = false;
+  if (compact) {
+    // Keep the scene contract intact, but do not load unused animated cat assets.
+    const frameIds: [string, string] = [group("Unused frame 1", catId), group("Unused frame 2", catId)];
+    return { document: doc, keys, boardId, spinId, revealId, catId, frameIds, labelsId, defaultLabelId, counter, counterId, columns: cols,
+      pointerTargets: keys.map((k) => k.nodeId) };
+  }
   const catAssetId = newId("as");
   doc.assets[catAssetId] = { id: catAssetId, kind: "glb", name: "/assets/keyboard/bongo-frames.glb",
     hash: "2a16506ae6e6b571fc02a73e6822345a73e15de05a5a13b86a391fafd94fa908", size: 28292 };

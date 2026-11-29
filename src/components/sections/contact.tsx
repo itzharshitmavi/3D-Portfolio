@@ -11,7 +11,7 @@ export default function ContactSection() {
     <SectionWrapper id="contact" className="mx-auto w-full max-w-6xl px-4 py-20 md:py-28">
       <SectionHeader id="contact" title="Let's work together" desc="Have a project, collaboration or opportunity in mind?" className="static mb-10 md:mb-14" />
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start pointer-events-auto">
-        <Card className="min-w-0 bg-background/95 backdrop-blur-sm rounded-2xl">
+        <Card className="portfolio-lift-card min-w-0 bg-background/95 backdrop-blur-sm rounded-2xl">
           <CardHeader className="p-5 sm:p-6">
             <CardTitle className="text-xl sm:text-2xl">Get in touch</CardTitle>
             <CardDescription>Contact me directly or send a message using the form.</CardDescription>
@@ -31,7 +31,7 @@ export default function ContactSection() {
             </div>
           </CardContent>
         </Card>
-        <Card className="w-full min-w-0 bg-background/95 backdrop-blur-sm rounded-2xl">
+        <Card className="portfolio-lift-card w-full min-w-0 bg-background/95 backdrop-blur-sm rounded-2xl">
           <CardHeader className="p-5 sm:p-6"><CardTitle className="text-xl sm:text-2xl">Contact form</CardTitle><CardDescription>Tell me how I can help.</CardDescription></CardHeader>
           <CardContent className="px-5 sm:px-6"><ContactForm /></CardContent>
         </Card>

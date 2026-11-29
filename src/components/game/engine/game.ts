@@ -3,7 +3,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import type { Socket } from "socket.io-client";
+import type { GameTransport } from "../transport";
 import type { GamePing } from "./ping";
 import {
   BOOM_RADIUS,
@@ -195,7 +195,7 @@ export class Game {
 
   constructor(
     private canvas: HTMLCanvasElement,
-    private socket: Socket,
+    private socket: GameTransport,
     private opts: GameOptions
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });

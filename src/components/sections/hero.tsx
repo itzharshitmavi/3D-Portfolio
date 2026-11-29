@@ -1,8 +1,9 @@
 import { cn } from "@/lib/utils";
 import Link from "next/link";
-import React from "react";
+import React, { useContext } from "react";
+import { GameContext } from "@/contexts/game-context";
 import { Button } from "../ui/button";
-import { File } from "lucide-react";
+import { File, Gamepad2 } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -11,24 +12,25 @@ import {
 import { usePreloader } from "../preloader";
 import { BlurIn, BoxReveal } from "../reveal-animations";
 import ScrollDownIcon from "../scroll-down-icon";
-import { SiGithub } from "react-icons/si";
-import { FaLinkedin } from "react-icons/fa"; // or "react-icons/fa6"
+import { SiGithub, SiLinkedin } from "react-icons/si";
 import { config } from "@/data/config";
 
 import SectionWrapper from "../ui/section-wrapper";
+import Portrait from "./portrait";
 
 const HeroSection = () => {
   const { isLoading } = usePreloader();
+  const { open: openGame } = useContext(GameContext);
 
   return (
-    <SectionWrapper id="hero" className={cn("relative w-full min-h-[100svh]")}>
-      <div className="grid md:grid-cols-2 min-w-0">
+    <SectionWrapper id="hero" className={cn("relative w-full min-h-[100svh] hero-animated-section")}>
+      <div className="relative mx-auto grid w-full max-w-7xl min-w-0 items-center gap-2 md:min-h-[100svh] md:grid-cols-2 md:gap-6">
         <div
           className={cn(
-            "min-h-[100svh] z-[2] min-w-0",
+            "z-[2] min-w-0",
             "col-span-1",
             "flex flex-col justify-start md:justify-center items-center md:items-start",
-            "pt-24 pb-28 px-5 sm:px-8 md:px-8 lg:px-12 xl:px-20 md:py-24"
+            "pt-28 pb-4 px-5 sm:px-8 md:px-8 lg:px-12 xl:px-16 md:py-24"
           )}
         >
           {!isLoading && (
@@ -81,6 +83,7 @@ const HeroSection = () => {
                   </p>
                 </BlurIn>
                 <p className="mt-3 max-w-md text-sm text-muted-foreground">B.Tech CSE · Class of 2027 · ERP, CRM &amp; AI workflows</p>
+                <Link href="/blogs/ledgerx-startup-vision" className="hero-startup-link mt-5 inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-medium"><span className="hero-status-dot" aria-hidden="true"/> Currently building LedgerX <span aria-hidden="true">↗</span></Link>
               </div>
               <div className="mt-8 flex flex-col gap-3 w-fit max-w-full">
                 <BoxReveal delay={2} width="100%">
@@ -95,16 +98,17 @@ const HeroSection = () => {
                       <p>Open to software developer opportunities</p>
                     </TooltipContent>
                   </Tooltip>
+                  <Button variant="outline" onClick={openGame}><Gamepad2 size={18} className="mr-2"/> Play Game</Button>
                   <div className="flex items-center h-full gap-2">
                     <Button asChild variant="outline" size="icon"><Link href={config.social.github} target="_blank" rel="noreferrer" aria-label="GitHub"><SiGithub size={22} /></Link></Button>
-                    <Button asChild variant="outline" size="icon"><Link href={config.social.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn"><FaLinkedin size={22} /></Link></Button>
+                    <Button asChild variant="outline" size="icon"><Link href={config.social.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn"><SiLinkedin size={22} /></Link></Button>
                   </div>
                 </div>
               </div>
             </div>
           )}
         </div>
-        <div className="grid col-span-1"></div>
+        <div className="relative col-span-1 min-w-0 px-4 pb-24 pt-2 md:px-6 md:py-24"><Portrait /></div>
       </div>
       <div className="absolute bottom-5 md:bottom-10 left-[50%] translate-x-[-50%]">
         <ScrollDownIcon />

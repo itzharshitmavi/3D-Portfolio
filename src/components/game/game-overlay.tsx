@@ -9,7 +9,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { Socket } from "socket.io-client";
+import type { GameTransport } from "./transport";
 import * as Dialog from "@radix-ui/react-dialog";
 import { motion, useReducedMotion } from "motion/react";
 import { Loader2, Skull, Volume2, VolumeX, Trophy, X, Zap } from "lucide-react";
@@ -36,9 +36,9 @@ const secondaryButtonClass =
 const rosterRowClass = "flex min-h-11 items-center justify-between gap-3 py-1";
 const mutedClass = "text-sm leading-relaxed text-[color:var(--game-muted)]";
 
-type Props = { socket: Socket; room: string | null; onRoomJoined: (room: string) => void; onClose: () => void };
+type Props = { local?: boolean; socket: GameTransport; room: string | null; onRoomJoined: (room: string) => void; onClose: () => void };
 
-export default function GameOverlay({ socket, room, onRoomJoined, onClose }: Props) {
+export default function GameOverlay({ socket, room, onRoomJoined, onClose, local = false }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameRef = useRef<Game | null>(null);
   const navigationGuard = useRef<MatchNavigationGuard | null>(null);
@@ -49,7 +49,7 @@ export default function GameOverlay({ socket, room, onRoomJoined, onClose }: Pro
   const profiles = useMemo(() => collectPlayerProfiles(users), [users]);
   const { isMobile, maxDpr } = usePerfProfile();
   const [renderProfile] = useState(() => ({ maxDpr, shadows: !isMobile }));
-  const [request, setRequest] = useState<GameJoinRequest | null>(() => room !== null ? { mode: "join", room } : null);
+  const [request, setRequest] = useState<GameJoinRequest | null>(() => local ? { mode: "create" } : room !== null ? { mode: "join", room } : null);
   const reducedMotion = useReducedMotion();
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
@@ -81,20 +81,25 @@ export default function GameOverlay({ socket, room, onRoomJoined, onClose }: Pro
   }, [hud.phase, hud.room]);
 
   useEffect(
-    () => monitorGamePing(socket, (ping) => store.patch({ ping })),
-    [socket, store],
+    () => local ? undefined : monitorGamePing(socket, (ping) => store.patch({ ping })),
+    [socket, store, local],
   );
 
   useEffect(() => {
     if (!canvasRef.current || !request) return;
-    const game = new Game(canvasRef.current, socket, {
+    let game: Game;
+    try { game = new Game(canvasRef.current, socket, {
       request,
       onRoomJoined,
       ...renderProfile,
       hud: store,
       onExit: requestClose,
       profiles: new Map(),
-    });
+    }); } catch (error) {
+      console.error("Game renderer unavailable:", error);
+      store.patch({ status: "failed", error: "The 3D renderer could not start. Enable browser hardware acceleration or try a WebGL-capable browser." });
+      return;
+    }
     gameRef.current = game;
     return () => {
       game.dispose();
@@ -184,20 +189,17 @@ export default function GameOverlay({ socket, room, onRoomJoined, onClose }: Pro
                     ? `Next wave in ${hud.next}s`
                     : `${hud.left} zombies left`}
                 </span>
-                <PingIndicator
-                  ping={hud.ping}
-                  className="[&>span:nth-child(2)]:hidden"
-                />
+                {local ? <span>Solo · local</span> : <PingIndicator ping={hud.ping} className="[&>span:nth-child(2)]:hidden" />}
               </div>
             </>
           ) : (
             <span className="break-all text-xs text-[color:var(--game-muted)]">
-              {hud.room ? `Room ${hud.room}` : "Zombie Survival"}
+              {local ? "Zombie Survival · Solo" : hud.room ? `Room ${hud.room}` : "Zombie Survival"}
             </span>
           )}
         </div>
         <div className="pointer-events-auto flex shrink-0 items-center gap-2 rounded bg-[color:var(--game-panel)]">
-          {!playing && (
+          {!playing && !local && (
             <button
               className={iconButtonClass}
               onClick={() => setLeaderboardOpen(true)}
@@ -350,7 +352,7 @@ export default function GameOverlay({ socket, room, onRoomJoined, onClose }: Pro
               <p className={cn(mutedClass, "mt-2")}>
                 All {MAX_PLAYERS} spots are taken.
               </p>
-              <PrimaryButton onClick={chooseRoom}>Choose another room</PrimaryButton>
+              <PrimaryButton onClick={local ? onClose : chooseRoom}>{local ? "Close game" : "Choose another room"}</PrimaryButton>
             </>
           ) : hud.status === "failed" ? (
             <>
@@ -358,7 +360,7 @@ export default function GameOverlay({ socket, room, onRoomJoined, onClose }: Pro
               <p role="alert" className={cn(mutedClass, "mt-2")}>
                 {hud.error}
               </p>
-              <PrimaryButton onClick={chooseRoom}>Choose another room</PrimaryButton>
+              <PrimaryButton onClick={local ? onClose : chooseRoom}>{local ? "Close game" : "Choose another room"}</PrimaryButton>
             </>
           ) : (
             <p
@@ -380,6 +382,7 @@ export default function GameOverlay({ socket, room, onRoomJoined, onClose }: Pro
           onStart={() => gameRef.current?.start()}
           onReady={(ready) => gameRef.current?.ready(ready)}
           isHost={isHost}
+          local={local}
         />
       )}
       {hud.status === "joined" && hud.phase === "over" && (
@@ -402,7 +405,7 @@ export default function GameOverlay({ socket, room, onRoomJoined, onClose }: Pro
           </div>
           {hud.best > 0 && (
             <p className="mt-3 text-xs text-[color:var(--game-muted)]">
-              Server best: wave {hud.best}
+              {local ? "Personal best" : "Server best"}: wave {hud.best}
             </p>
           )}
           {failedRunId !== null && failedRunId === hud.runId && (
@@ -418,7 +421,7 @@ export default function GameOverlay({ socket, room, onRoomJoined, onClose }: Pro
           ) : (
             <p role="status" className={cn(mutedClass, "mt-4")}>Waiting for the host to return to the lobby.</p>
           )}
-          <button
+          {!local && <button
             type="button"
             onClick={() => setLeaderboardOpen(true)}
             aria-haspopup="dialog"
@@ -426,7 +429,7 @@ export default function GameOverlay({ socket, room, onRoomJoined, onClose }: Pro
           >
             <Trophy size={16} aria-hidden="true" />
             View leaderboard
-          </button>
+          </button>}
         </Card>
       )}
       {leaderboardOpen && (
@@ -628,7 +631,7 @@ function RoomPicker({ onCreate, onJoin }: { onCreate: () => void; onJoin: (code:
   );
 }
 
-function Lobby({ hud, onStart, onReady, isHost }: { hud: Hud; onStart: () => void; onReady: (ready: boolean) => void; isHost: boolean }) {
+function Lobby({ hud, onStart, onReady, isHost, local }: { hud: Hud; onStart: () => void; onReady: (ready: boolean) => void; isHost: boolean; local: boolean }) {
   const me = hud.players.find((p) => p.me);
   const canStart = hud.players.length > 0 && hud.players.every((p) => p.connected && (p.id === hud.hostId || p.ready));
   const [inviteStatus, setInviteStatus] = useState<
@@ -654,14 +657,13 @@ function Lobby({ hud, onStart, onReady, isHost }: { hud: Hud; onStart: () => voi
   return (
     <Card edge>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-semibold">Room lobby</h2>
+        <h2 className="text-lg font-semibold">{local ? "Zombie Survival" : "Room lobby"}</h2>
         <span className="shrink-0 text-xs tabular-nums text-[color:var(--game-muted)]">
-          {hud.players.length}/{MAX_PLAYERS}
+          {local ? "Solo" : `${hud.players.length}/${MAX_PLAYERS}`}
           <span className="sr-only"> players</span>
         </span>
       </div>
-      <p className="mt-2 font-mono text-sm tracking-widest text-[color:var(--game-accent)]">{hud.room}</p>
-      <p className="mt-2 text-xs leading-relaxed text-[color:var(--game-muted)]">Invite your friends before starting. The room locks when the match begins.</p>
+      <p className="mt-2 text-xs leading-relaxed text-[color:var(--game-muted)]">{local ? "Survive increasingly difficult waves. Your personal best is stored on this device." : `Room ${hud.room}. Invite your friends before starting. The room locks when the match begins.`}</p>
       <div className="mt-3 max-h-24 overflow-y-auto overscroll-contain sm:max-h-none [@media(max-height:560px)]:max-h-20">
         {hud.players.map((p) => (
           <div key={p.id} className={rosterRowClass}>
@@ -672,7 +674,7 @@ function Lobby({ hud, onStart, onReady, isHost }: { hud: Hud; onStart: () => voi
           </div>
         ))}
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-1 [@media(max-height:560px)]:grid-cols-2 [&>button]:mt-0">
+      <div className={cn("mt-4 grid gap-2 [&>button]:mt-0", local ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-1 [@media(max-height:560px)]:grid-cols-2")}>
         {isHost ? <PrimaryButton onClick={onStart} disabled={!canStart}>
           {hud.players.length === 1 ? "Start solo" : "Start game"}
           {!hud.touch && canStart && (
@@ -683,7 +685,7 @@ function Lobby({ hud, onStart, onReady, isHost }: { hud: Hud; onStart: () => voi
         </PrimaryButton> : <PrimaryButton onClick={() => onReady(!me?.ready)} disabled={!me?.connected}>
           {me?.ready ? "Cancel ready" : "Ready up"}
         </PrimaryButton>}
-        <button
+        {!local && <button
           onClick={copyInvite}
           disabled={!hud.room}
           className={cn(secondaryButtonClass, "w-full")}
@@ -695,10 +697,10 @@ function Lobby({ hud, onStart, onReady, isHost }: { hud: Hud; onStart: () => voi
                 ? "Copy failed. Try again"
                 : "Copy invite link"}
           </span>
-        </button>
+        </button>}
       </div>
       <p role="status" className="mt-3 text-xs text-[color:var(--game-muted)]">
-        {isHost ? canStart ? "Your room is ready to start." : "Waiting for every player to connect and ready up." : me?.ready ? "Waiting for the host to start." : "Ready up when you want to play."}
+        {local ? "Ready to play offline." : isHost ? canStart ? "Your room is ready to start." : "Waiting for every player to connect and ready up." : me?.ready ? "Waiting for the host to start." : "Ready up when you want to play."}
       </p>
       <p
         className="mt-3 text-xs leading-relaxed text-[color:var(--game-muted)]"
@@ -708,10 +710,7 @@ function Lobby({ hud, onStart, onReady, isHost }: { hud: Hud; onStart: () => voi
           ? "Drag to move. Shooting is automatic. Tap Dash to dodge."
           : "WASD move · Mouse aim & fire · Space dash"}
       </p>
-      <PingIndicator
-        ping={hud.ping}
-        className="mt-3 [&>span:nth-child(2)]:hidden"
-      />
+      {!local && <PingIndicator ping={hud.ping} className="mt-3 [&>span:nth-child(2)]:hidden" />}
     </Card>
   );
 }

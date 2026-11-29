@@ -6,7 +6,9 @@ export function useKeyboardSounds() {
   const audio = useRef<{ context: AudioContext; buffers: Partial<Record<"press" | "release", AudioBuffer>> } | null>(null);
   useEffect(() => {
     if (!window.AudioContext) return;
-    const context = new AudioContext();
+    // Optional audio must never prevent the keyboard from mounting.
+    let context: AudioContext;
+    try { context = new AudioContext(); } catch { return; }
     const state = { context, buffers: {} as Partial<Record<"press" | "release", AudioBuffer>> };
     audio.current = state;
     const controller = new AbortController();

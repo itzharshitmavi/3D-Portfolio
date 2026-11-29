@@ -1,7 +1,7 @@
 const HISTORY_KEY = "portfolioGameNavigationGuard";
 
 export class MatchNavigationGuard {
-  private token = crypto.randomUUID();
+  private token = globalThis.crypto?.randomUUID?.() ?? `game-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   private active = false;
   private installed = false;
   private disposed = false;

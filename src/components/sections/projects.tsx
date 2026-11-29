@@ -13,7 +13,7 @@ export default function ProjectsSection() {
   return (
     <SectionWrapper id="projects" className="mx-auto w-full max-w-7xl px-4 py-20 md:py-28">
       <SectionHeader id="projects" title="Projects" desc="Selected projects · Open a card to explore its details and repository." className="static mb-10" />
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 items-stretch">
+      <div className="portfolio-card-grid grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 items-stretch">
         {projects.map((project) => <ProjectCard key={project.id} project={project} />)}
       </div>
       <div className="mt-8 text-center"><Link href="https://github.com/itzharshitmavi" target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-full border border-border bg-background/90 px-5 py-3 text-sm font-medium">More on GitHub <ArrowUpRight className="size-4 shrink-0" /></Link></div>
@@ -27,7 +27,7 @@ function ProjectCard({ project }: { project: Project }) {
     <div className="min-w-0 flex pointer-events-auto">
       <ResponsiveDialog>
         <ResponsiveDialogTrigger asChild>
-          <button type="button" className="group flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-background/95 text-left shadow-sm transition-colors hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)} onFocus={() => setIsHovered(true)} onBlur={() => setIsHovered(false)}>
+          <button type="button" className="portfolio-lift-card group flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-background/95 text-left shadow-sm transition-colors hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)} onFocus={() => setIsHovered(true)} onBlur={() => setIsHovered(false)}>
             <span className="relative block aspect-[3/2] w-full overflow-hidden" aria-hidden="true">
               <ScrollingPreview src={project.src} alt={project.title} isHovered={isHovered} fit="contain" />
             </span>

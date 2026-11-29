@@ -1,4 +1,4 @@
-import type { Socket } from "socket.io-client";
+import type { GameTransport } from "../transport";
 
 export type GamePing = {
   status: "checking" | "connected" | "timeout" | "offline";
@@ -8,7 +8,7 @@ export type GamePing = {
 const INTERVAL_MS = 2_000;
 const TIMEOUT_MS = 5_000;
 
-export function monitorGamePing(socket: Socket, update: (ping: GamePing) => void) {
+export function monitorGamePing(socket: GameTransport, update: (ping: GamePing) => void) {
   let active = true;
   let request = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;

@@ -7,26 +7,23 @@ import { GameContext } from "@/contexts/game-context";
 import { cn } from "@/lib/utils";
 
 export const GameTrigger = ({ className }: { className?: string }) => {
-  const { open, playing } = useContext(GameContext);
+  const { open } = useContext(GameContext);
   return (
     <Button
       variant="ghost"
       onClick={open}
-      aria-label={playing > 0 ? `Play Zombie Survival, ${playing} playing` : "Play Zombie Survival"}
-      title={playing > 0 ? `Zombie Survival · ${playing} playing` : "Play Zombie Survival"}
+      aria-label="Play Zombie Survival"
+      title="Play Zombie Survival"
       data-no-custom-cursor="true"
       className={cn(
-        "relative h-11 w-12 p-0 shadow-lg transition-all duration-300",
+        "relative h-9 w-9 p-0 md:w-auto md:px-3 md:gap-2 shadow-lg transition-all duration-300",
         "bg-background/20 hover:bg-background/80 backdrop-blur-sm border-2 border-white/30 rounded-lg",
         className
       )}
     >
-      <Gamepad2 className="w-6 h-6" />
-      {playing > 0 && (
-        <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-500 px-1 text-[10px] font-bold text-white">
-          {playing}
-        </span>
-      )}
+      <Gamepad2 className="size-5 shrink-0" />
+      <span className="hidden md:inline">Play Game</span>
+
     </Button>
   );
 };

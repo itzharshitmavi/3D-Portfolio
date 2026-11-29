@@ -6,6 +6,8 @@ const config = {
   },
   keywords: ["Harshit Mavi", "Software Developer", "Full-Stack Developer", "AI Developer", "Django", "FastAPI", "React", "Next.js", "ASP.NET Core", "PostgreSQL", "ERP", "CRM", "Meerut"],
   author: "Harshit Mavi",
+  portrait: "/assets/me.jpg", // Replace public/assets/me.jpg with your own photograph.
+  portraitPosition: "50% 50%", // Adjust the crop here if needed.
   email: "itzharshitmavi@gmail.com",
   phone: "+919690806016",
   location: "Meerut, Uttar Pradesh, India",

@@ -8,6 +8,7 @@ const links: Link[] = [
  {title:"Credentials",href:"/#certifications",thumbnail:"/assets/nav-link-previews/certifications.png"},
  {title:"Résumé",href:"/resume",thumbnail:"/assets/nav-link-previews/about.png"},
  {title:"Blogs",href:"/blogs",thumbnail:"/assets/nav-link-previews/blog.png"},
+ {title:"Play Game",href:"/#game",thumbnail:"/assets/nav-link-previews/skills.png"},
  {title:"Contact",href:"/#contact",thumbnail:"/assets/nav-link-previews/contact.png"},
 ];
 export { links };

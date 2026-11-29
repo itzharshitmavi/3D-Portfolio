@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { RefreshCw, X } from "lucide-react";
-import type { Socket } from "socket.io-client";
+import type { GameTransport } from "./transport";
 import { cn } from "@/lib/utils";
 import { gameTheme } from "./game-theme";
 import { formatDuration, formatPlayed } from "./leaderboard-format";
@@ -19,7 +19,7 @@ export function LeaderboardDialog({
   socket,
   onClose,
 }: {
-  socket: Socket;
+  socket: GameTransport;
   onClose: () => void;
 }) {
   const [period, setPeriod] = useState<LeaderboardPeriod>("all");

@@ -1,7 +1,6 @@
 "use client";
 
-import { useRef } from "react";
-import { motion, useScroll, useTransform } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { usePerfProfile } from "@/hooks/use-perf-profile";
 
@@ -12,29 +11,22 @@ interface SectionWrapperProps extends React.HTMLAttributes<HTMLElement> {
 const SectionWrapper = ({ id, className, children, ...props }: SectionWrapperProps) => {
   const { reducedMotion } = usePerfProfile();
   const containerRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start end", "end start"],
-  });
-
-  const opacity = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0, 1, 1, 0]);
-  const scale = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0.8, 1, 1, 0.8]);
-
+  const [arrived, setArrived] = useState(false);
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element || reducedMotion || id === "hero" || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setArrived(true); observer.disconnect(); }
+    }, { threshold: 0.05 });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [id, reducedMotion]);
   return (
-    <section
-      id={id}
-      ref={containerRef}
-      className={cn("relative min-w-0", className)}
-      {...props}
-    >
-      <motion.div
-        style={{ opacity: reducedMotion ? 1 : opacity, scale: reducedMotion ? 1 : scale }}
-        className="w-full min-w-0 h-full"
-      >
+    <section id={id} ref={containerRef} className={cn("relative min-w-0", className)} {...props}>
+      <div className={cn("w-full min-w-0 h-full", arrived && !reducedMotion && "portfolio-section-arrived")}>
         {children}
-      </motion.div>
+      </div>
     </section>
   );
 };
-
 export default SectionWrapper;

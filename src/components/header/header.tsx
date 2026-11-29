@@ -55,12 +55,8 @@ const Header = ({ loader, githubStars }: HeaderProps) => {
         <Link href="/" className="mr-auto min-w-0 font-semibold text-sm sm:text-base leading-snug">{config.author}</Link>
 
         <FunnyThemeToggle className="w-6 h-6 shrink-0 hidden md:flex" />
-        {isHome && process.env.NEXT_PUBLIC_WS_URL && (
-          <div className="flex items-center">
-            <GameTrigger className="mr-3" />
-            <OnlineUsers />
-          </div>
-        )}
+        <GameTrigger className="shrink-0" />
+        {isHome && process.env.NEXT_PUBLIC_WS_URL && <OnlineUsers />}
         <div className="shrink-0">{githubStars}</div>
         <Button
           variant={"ghost"}
