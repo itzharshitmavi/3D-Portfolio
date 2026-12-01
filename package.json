@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/check-keyboard-assets.mjs && next dev",
+    "build": "node scripts/check-keyboard-assets.mjs && next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit --incremental false"
+    "typecheck": "tsc --noEmit --incremental false",
+    "check:assets": "node scripts/check-keyboard-assets.mjs"
   },
   "dependencies": {
     "@chibi3d/runtime": "0.5.0",
@@ -49,7 +50,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@types/node": "^20.0.0",
+    "@types/node": "^20",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@types/three": "0.185.0",
@@ -62,9 +63,5 @@
   "packageManager": "pnpm@11.20.0+sha512.9a6f330a95b66446ea088faf1521405a8a01f07fde7124cc9958dfed52d4bb436737e65b08f85f37b46fcba375092558ac51262b816844b22f63406ed166bfee",
   "engines": {
     "node": ">=20.9.0"
-  },
-  "allowScripts": {
-    "@parcel/watcher@2.6.0": true,
-    "sharp@0.34.5": true
   }
 }
