@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useContext, useEffect } from "react";
 import dynamic from "next/dynamic";
+import { GameContext } from "@/contexts/game-context";
 import { usePreloader } from "./preloader";
 import { usePerfProfile } from "@/hooks/use-perf-profile";
 import { setSceneStatus, useSceneStatus } from "@/lib/scene-health";
@@ -27,7 +28,7 @@ class SceneErrorBoundary extends React.Component<
   }
 }
 
-function SceneSession({ maxDpr }: { maxDpr: number }) {
+function SceneSession({ maxDpr, bank }: { maxDpr: number; bank: number }) {
   const status = useSceneStatus();
   const { bypassLoading } = usePreloader();
 
@@ -55,22 +56,23 @@ function SceneSession({ maxDpr }: { maxDpr: number }) {
   // A ready scene must not be failed by its loading deadline.
   useEffect(() => {
     if (status !== "loading") return;
-    const timeout = window.setTimeout(() => setSceneStatus("failed"), 20_000);
+    const timeout = window.setTimeout(() => setSceneStatus("failed"), 60_000);
     return () => window.clearTimeout(timeout);
   }, [status]);
 
   if (status === "idle" || status === "failed") return null;
   return (
     <SceneErrorBoundary>
-      <KeyboardScene maxDpr={maxDpr} />
+      <KeyboardScene maxDpr={maxDpr} bank={bank} />
     </SceneErrorBoundary>
   );
 }
 
-const AnimatedBackground = () => {
+const AnimatedBackground = ({ bank = 0 }: { bank?: number }) => {
+  const { isOpen } = useContext(GameContext);
   const { disable3D, maxDpr, ready } = usePerfProfile();
   if (!ready || disable3D) return null;
-  return <SceneSession maxDpr={maxDpr} />;
+  return <div className="pointer-events-none fixed inset-0 z-0" style={{ visibility: isOpen ? "hidden" : "visible" }}><SceneSession key={bank} maxDpr={maxDpr} bank={bank} /></div>;
 };
 
 export default AnimatedBackground;

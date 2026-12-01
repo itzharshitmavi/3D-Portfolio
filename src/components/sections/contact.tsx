@@ -5,12 +5,15 @@ import ContactForm from "../ContactForm";
 import { config } from "@/data/config";
 import { SectionHeader } from "./section-header";
 import SectionWrapper from "../ui/section-wrapper";
+import { useSceneStatus } from "@/lib/scene-health";
 
 export default function ContactSection() {
+  const sceneStatus = useSceneStatus();
+  const sceneReady = sceneStatus === "ready" || sceneStatus === "loading";
   return (
     <SectionWrapper id="contact" className="mx-auto w-full max-w-6xl px-4 py-20 md:py-28">
       <SectionHeader id="contact" title="Let's work together" desc="Have a project, collaboration or opportunity in mind?" className="static mb-10 md:mb-14" />
-      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start pointer-events-auto">
+      <div className={sceneReady ? "grid min-w-0 gap-6 items-start pointer-events-auto lg:w-[52%]" : "grid min-w-0 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start pointer-events-auto"}>
         <Card className="portfolio-lift-card min-w-0 bg-background/95 backdrop-blur-sm rounded-2xl">
           <CardHeader className="p-5 sm:p-6">
             <CardTitle className="text-xl sm:text-2xl">Get in touch</CardTitle>

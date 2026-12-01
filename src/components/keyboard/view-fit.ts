@@ -17,3 +17,24 @@ export function skillsBoardYaw(mobile: boolean): number {
 export function revealStagger(keyCount: number): number {
   return Math.min(0.07, 2.0 / Math.max(1, keyCount - 1));
 }
+
+
+/** Fit the original diagonal view to a 7:5 viewport with a safety margin.
+ * The centered board extents already include its geometry normalization.
+ * Perspective projection must account for the depth of each corner.
+ */
+export function inlineCameraPosition(halfX: number, halfY: number, halfZ: number): [number, number, number] {
+  const root2 = Math.sqrt(2), root3 = Math.sqrt(3), root6 = Math.sqrt(6);
+  const tangent = Math.tan(Math.PI / 10); // 36-degree vertical FOV
+  const margin = 0.86;
+  const aspect = 7 / 5;
+  let distance = 0;
+  for (const x of [-halfX, halfX]) for (const y of [-halfY, halfY]) for (const z of [-halfZ, halfZ]) {
+    const depth = (-x + y + z) / root3;
+    const right = (x + z) / root2;
+    const up = (x + 2 * y - z) / root6;
+    distance = Math.max(distance, depth + Math.max(Math.abs(right) / (tangent * aspect * margin), Math.abs(up) / (tangent * margin)));
+  }
+  const axis = distance / root3;
+  return [-axis, axis, axis];
+}

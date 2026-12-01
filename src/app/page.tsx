@@ -1,6 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import AnimatedBackground from "@/components/animated-background";
+import { useSceneStatus } from "@/lib/scene-health";
 import SmoothScroll from "@/components/smooth-scroll";
 import SkillsSection from "@/components/sections/skills";
 import ExperienceSection from "@/components/sections/experience";
@@ -13,17 +15,17 @@ import GameSection from "@/components/sections/game";
 import HeroSection from "@/components/sections/hero";
 
 function MainPage() {
+  const [bank, setBank] = useState(0);
+  const sceneReady = useSceneStatus() === "ready";
   return (
     <SmoothScroll>
-      <main className="relative w-full min-w-0">
+      <AnimatedBackground bank={bank} />
+      <main className={"relative z-[1] w-full min-w-0 " + (sceneReady ? "canvas-overlay-mode" : "")}>
         <HeroSection />
-        <AboutSection />
-        <SkillsSection />
-        <SkillDirectory />
-        <ExperienceSection />
+        <SkillsSection bank={bank} onBankChange={setBank} />
+        <div className="pointer-events-auto relative bg-background"><SkillDirectory /><AboutSection /><ExperienceSection /></div>
         <ProjectsSection />
-        <Credentials />
-        <GameSection />
+        <div className="pointer-events-auto relative bg-background"><Credentials /><GameSection /></div>
         <ContactSection />
       </main>
     </SmoothScroll>

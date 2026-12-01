@@ -16,9 +16,9 @@ export const GRAPHICS_LEVELS: readonly GraphicsSettings[] = [
   BASIC,
   { ...BASIC, lighting: true },
   { ...BASIC, lighting: true, shadows: true },
-  { ...BASIC, lighting: true, shadows: true, softShadows: true },
-  { ...BASIC, lighting: true, shadows: true, softShadows: true, ao: true },
-  { ...BASIC, lighting: true, shadows: true, softShadows: true, ao: true, bloom: true },
+  { ...BASIC, lighting: true, shadows: true, softShadows: false },
+  { ...BASIC, lighting: true, shadows: true, softShadows: false, ao: true },
+  { ...BASIC, lighting: true, shadows: true, softShadows: false, ao: true, bloom: true },
 ];
 
 export const INITIAL_GRAPHICS_LEVEL = 1;

@@ -14,7 +14,7 @@ const SectionWrapper = ({ id, className, children, ...props }: SectionWrapperPro
   const [arrived, setArrived] = useState(false);
   useEffect(() => {
     const element = containerRef.current;
-    if (!element || reducedMotion || id === "hero" || !window.IntersectionObserver) return;
+    if (!element || reducedMotion || (id === "hero" || id === "skills") || !window.IntersectionObserver) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) { setArrived(true); observer.disconnect(); }
     }, { threshold: 0.05 });

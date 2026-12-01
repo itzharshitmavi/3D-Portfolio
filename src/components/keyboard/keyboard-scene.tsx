@@ -1,8 +1,9 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ChibiScene, type ChibiSceneApi, type ScenePointerEvent, type RuntimeEvent } from "@chibi3d/runtime";
-import { SKILLS } from "@/data/constants";
+import { bankSkills } from "./banks";
+import { GameContext } from "@/contexts/game-context";
 import { setSceneStatus } from "@/lib/scene-health";
 import { usePreloader } from "../preloader";
 import { createKeyboardScene, resolveKeyboardAsset, type KeyboardKey, type KeyboardSkill } from "./scene";
@@ -20,10 +21,14 @@ const SCENE_STYLE: CSSProperties = {
   inset: 0,
   width: "100vw",
   height: "100dvh",
+  pointerEvents: "auto",
 };
 
-export default function KeyboardScene({ maxDpr }: { maxDpr: number }) {
+export default function KeyboardScene({ maxDpr, bank }: { maxDpr: number; bank: number }) {
   const { isLoading, bypassLoading } = usePreloader();
+  const { isOpen: gameOpen } = useContext(GameContext);
+  const active = useRef(true);
+  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const api = useRef<ChibiSceneApi>(null);
   const failed = useRef(false);
   const motion = useRef<ReturnType<typeof createKeyboardMotion> | null>(null);
@@ -34,16 +39,16 @@ export default function KeyboardScene({ maxDpr }: { maxDpr: number }) {
   const [skillsVisible, setSkillsVisible] = useState(false);
   useEffect(() => {
     const target = document.getElementById("skills");
-    if (!target) return;
+    if (!target || !window.IntersectionObserver) return;
     const observer = new IntersectionObserver(([entry]) => setSkillsVisible(entry.isIntersecting), { rootMargin: "-30% 0px -30% 0px" });
     observer.observe(target);
     return () => observer.disconnect();
   }, []);
   const [selected, setSelected] = useState<KeyboardSkill | null>(null);
   const playSound = useKeyboardSounds();
-  const scene = useMemo(() => createKeyboardScene(Object.values(SKILLS).map((skill) => ({
+  const scene = useMemo(() => createKeyboardScene(bankSkills(bank).map((skill) => ({
     ...skill, icon: skill.keyboardIcon ?? skill.icon,
-  })), 9), []);
+  }))), [bank]);
   const { settings: graphics, markActive } = useAdaptiveGraphics(ready && !isLoading);
   const { shadows, softShadows, ao, bloom, lighting } = graphics;
   const environment = useMemo(() => ({
@@ -112,12 +117,13 @@ export default function KeyboardScene({ maxDpr }: { maxDpr: number }) {
     }
   }, [input]);
   const onLoad = useCallback(() => {
-    if (failed.current) return;
+    if (failed.current || !active.current) return;
     setLoadVersion((version) => version + 1);
     setSceneStatus("ready");
     bypassLoading();
   }, [bypassLoading]);
   const onError = useCallback((error: Error) => {
+    if (failed.current || !active.current) return;
     failed.current = true;
     console.warn("Keyboard scene unavailable", error);
     setSceneStatus("failed");
@@ -132,8 +138,7 @@ export default function KeyboardScene({ maxDpr }: { maxDpr: number }) {
     const controller = createKeyboardMotion(api.current, scene, (next) => {
       setSection(next);
       input.releaseAll();
-      const hash = next === "hero" ? "" : `#${next}`;
-      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search + hash);
+      // Keep explicit navigation anchors when scrolling through newly added sections.
     }, markActive);
     motion.current = controller;
     return () => { controller.dispose(); motion.current = null; };
@@ -157,7 +162,7 @@ export default function KeyboardScene({ maxDpr }: { maxDpr: number }) {
 
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target)) return;
+      if (gameOpen || event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target)) return;
       const key = input.shortcuts.get(event.code);
       if (key) input.press(`key:${event.code}`, key.nodeId);
     };
@@ -175,7 +180,7 @@ export default function KeyboardScene({ maxDpr }: { maxDpr: number }) {
       document.removeEventListener("visibilitychange", visibility);
       release();
     };
-  }, [input]);
+  }, [input, gameOpen]);
 
   return (
     <>
@@ -195,19 +200,12 @@ export default function KeyboardScene({ maxDpr }: { maxDpr: number }) {
         onError={onError}
         onEvent={onEvent}
       />
-      {section === "skills" && ready && skillsVisible && (
-        <div className="pointer-events-none fixed inset-x-3 bottom-4 sm:bottom-8 z-20 text-center text-foreground">
+      {section === "skills" && ready && skillsVisible && !gameOpen && (
+        <div className="pointer-events-none fixed inset-x-4 bottom-8 z-20 text-center text-foreground">
           <p className="sr-only">{available ? `${total.toLocaleString("en-US")} keyboard presses by all visitors` : "Shared keyboard count unavailable"}</p>
-          <div aria-live="polite" className="mx-auto mb-2 max-w-lg min-w-0 rounded-lg bg-background/90 px-3 py-2 shadow-sm">
-            <div className="flex items-center justify-center gap-3">
-              {selected && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={selected.icon} alt="" width={44} height={44} className="size-10 shrink-0 object-contain sm:size-11" />
-              )}
-              <p className="min-w-0 text-base sm:text-xl font-semibold leading-snug [overflow-wrap:anywhere]">{selected?.label ?? "Explore my skills"}</p>
-            </div>
-            {selected && <p className="text-[10px] text-muted-foreground">{SKILLS[selected.name as keyof typeof SKILLS]?.source === "additional" ? "Additional technology" : "Résumé skill"}</p>}
-            <p className="mt-1 text-xs sm:text-sm leading-relaxed text-muted-foreground">
+          <div aria-live="polite" className="sr-only">
+            <p className="text-xl font-semibold">{selected?.label ?? "Explore my skills"}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
               {selected?.shortDescription ?? "Hover, tap, or press a key"}
             </p>
           </div>

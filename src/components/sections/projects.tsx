@@ -8,11 +8,15 @@ import projects, { Project } from "@/data/projects";
 import { SectionHeader } from "./section-header";
 import SectionWrapper from "../ui/section-wrapper";
 import ScrollingPreview from "../scrolling-preview";
+import { useSceneStatus } from "@/lib/scene-health";
 
 export default function ProjectsSection() {
+  const sceneStatus = useSceneStatus();
+  const sceneReady = sceneStatus === "ready" || sceneStatus === "loading";
   return (
     <SectionWrapper id="projects" className="mx-auto w-full max-w-7xl px-4 py-20 md:py-28">
       <SectionHeader id="projects" title="Projects" desc="Selected projects · Open a card to explore its details and repository." className="static mb-10" />
+      {sceneReady && <div aria-hidden="true" className="h-[58svh]" />}
       <div className="portfolio-card-grid grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 items-stretch">
         {projects.map((project) => <ProjectCard key={project.id} project={project} />)}
       </div>

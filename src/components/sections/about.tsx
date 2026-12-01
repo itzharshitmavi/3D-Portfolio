@@ -12,6 +12,7 @@ import { SiGithub } from "react-icons/si";
 import { config } from "@/data/config";
 import { SectionHeader } from "./section-header";
 import SectionWrapper from "../ui/section-wrapper";
+import Portrait from "./portrait";
 
 const facts = [
   { Icon: GraduationCap, label: "Class of 2027", value: "B.Tech CSE" },
@@ -77,6 +78,7 @@ export default function AboutSection() {
             </div>
           </div>
           <div className="flex min-w-0 flex-col gap-4">
+            <Portrait />
             <div className="portfolio-card-grid grid min-w-0 grid-cols-1 gap-3 min-[420px]:grid-cols-2">
               {facts.map(({ Icon, label, value }) => (
                 <div key={label} className="portfolio-lift-card flex min-w-0 flex-col rounded-2xl border border-border bg-secondary/30 p-4">
